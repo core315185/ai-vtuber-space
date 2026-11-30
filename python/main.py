@@ -1,23 +1,23 @@
 """キーボード入力から検証済み配置コマンドをUnityへ送る。"""
 
 import asyncio
-from pathlib import Path
 
 from websockets.asyncio.server import serve
 
 try:
     from . import server
     from .brain import decide
+    from .catalog import MODELS, available_models, missing_models
     from .validator import validate
 except ImportError:
     # `python main.py` で直接起動する場合の読み込み。
     import server
     from brain import decide
+    from catalog import MODELS, available_models, missing_models
     from validator import validate
 
 
-ROOT = Path(__file__).resolve().parent.parent
-allowed_models = {"Duck": str((ROOT / "models" / "Duck.glb").resolve())}
+allowed_models = available_models()
 max_items = 10
 room_state = {
     "bounds": {"x": [-3, 3], "z": [-3, 3]},
@@ -75,6 +75,12 @@ async def run_input_loop():
 
 async def main():
     """WebSocketサーバーを起動し、Unity接続を待って入力処理を始める。"""
+    names = [f"{name}（{MODELS[name]['label']}）" for name in allowed_models]
+    print(f"使用可能なモデル: {', '.join(names) if names else 'なし'}")
+    missing = missing_models()
+    if missing:
+        print(f"警告: モデルファイルが見つかりません: {', '.join(missing)}")
+
     async with serve(server.handler, server.HOST, server.PORT):
         print(f"WebSocketサーバーを起動しました: ws://{server.HOST}:{server.PORT}")
         await server.client_connected.wait()
