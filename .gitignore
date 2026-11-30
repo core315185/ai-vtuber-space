@@ -17,3 +17,7 @@ __pycache__/
 python/voice_out/
 # Secrets
 .env
+# Local-only files
+/models/
+/avatars/
+python/tts_test.py
